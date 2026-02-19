@@ -84,6 +84,7 @@ class _MyAppState extends State<MyApp> {
       ],
       child: Consumer<ThemeProvider>(
         builder: (_, themeProvider, __) => MaterialApp.router(
+          debugShowCheckedModeBanner: false,
           title: 'Production Pattern',
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,
