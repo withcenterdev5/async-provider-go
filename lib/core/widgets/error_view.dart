@@ -2,20 +2,23 @@ import 'package:flutter/material.dart';
 
 /// Standardised error state widget used across all screens.
 ///
-/// Shows an icon, a message, and an optional retry button.
-/// Wrap in a [ListView] if it needs to be scrollable (e.g. inside
-/// a [RefreshIndicator]).
+/// Shows an icon, a message, an optional retry button, and an optional
+/// logout button for cases where the user is stuck in an error state
+/// with no other escape (e.g. profile not found).
 class ErrorView extends StatelessWidget {
   const ErrorView({
     super.key,
     required this.message,
     this.onRetry,
+    this.onLogout,
   });
 
   final String message;
-
-  /// If provided, a [FilledButton] labelled "Retry" is shown.
   final VoidCallback? onRetry;
+
+  /// If provided, a logout button is shown below the retry button.
+  /// Use only on screens where the user could otherwise be trapped.
+  final VoidCallback? onLogout;
 
   @override
   Widget build(BuildContext context) {
@@ -42,6 +45,17 @@ class ErrorView extends StatelessWidget {
                 onPressed: onRetry,
                 icon: const Icon(Icons.refresh),
                 label: const Text('Retry'),
+              ),
+            ],
+            if (onLogout != null) ...[
+              const SizedBox(height: 12),
+              TextButton.icon(
+                onPressed: onLogout,
+                icon: const Icon(Icons.logout),
+                label: const Text('Log out'),
+                style: TextButton.styleFrom(
+                  foregroundColor: Theme.of(context).colorScheme.error,
+                ),
               ),
             ],
           ],
