@@ -83,16 +83,22 @@ create policy "Users can update their own profile"
   with check (auth.uid() = id);
 
 
--- ── 5. avatars storage bucket ─────────────────────────────────
+-- ── 5. avatars storage bucket ────────────────────────────────
+-- Bucket created manually via Supabase Dashboard → Storage → New bucket.
+-- Settings applied in the dashboard (not reproducible via SQL):
+--   Name:             avatars
+--   Public:           true
+--   File size limit:  2 MB  (2097152 bytes)
+--   Allowed MIME types: image/jpeg, image/png, image/webp
+--
 -- Path convention: avatars/{userId}/avatar.{ext}
 -- Fixed filename means every upload overwrites the previous file
 -- with no orphaned objects accumulating in the bucket.
-insert into storage.buckets (id, name, public)
-values ('avatars', 'avatars', true)
-on conflict (id) do nothing;
 
 
 -- ── 6. Row Level Security — storage ──────────────────────────
+-- Prerequisite: the 'avatars' bucket must exist before these policies run.
+
 -- Anyone (even unauthenticated) can view avatars — they are public.
 create policy "Public avatar read access"
   on storage.objects
