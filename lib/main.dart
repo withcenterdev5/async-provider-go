@@ -3,8 +3,12 @@ import 'package:async_provider_go/core/router/app_router.dart';
 import 'package:async_provider_go/core/theme/app_theme.dart';
 import 'package:async_provider_go/core/theme/theme.provider.dart';
 import 'package:async_provider_go/features/auth/data/data_sources/auth.service.dart';
+import 'package:async_provider_go/features/auth/data/data_sources/profile.service.dart';
 import 'package:async_provider_go/features/auth/data/repositories/auth.repository_impl.dart';
+import 'package:async_provider_go/features/auth/data/repositories/profile.repository_impl.dart';
+import 'package:async_provider_go/features/auth/domain/repositories/profile.repository.dart';
 import 'package:async_provider_go/features/auth/presentation/providers/auth.provider.dart';
+import 'package:async_provider_go/features/auth/presentation/providers/profile.provider.dart';
 import 'package:async_provider_go/features/posts/data/data_sources/post.service.dart';
 import 'package:async_provider_go/features/posts/data/repositories/post.repository_impl.dart';
 import 'package:async_provider_go/features/posts/domain/repositories/post.repository.dart';
@@ -24,9 +28,6 @@ void main() async {
   runApp(const MyApp());
 }
 
-/// [MyApp] is a [StatefulWidget] so [AuthProvider] and [GoRouter] are
-/// created once and held in state. This prevents the router from being
-/// recreated on every build, which would break navigation state.
 class MyApp extends StatefulWidget {
   const MyApp({super.key});
 
@@ -41,8 +42,6 @@ class _MyAppState extends State<MyApp> {
   @override
   void initState() {
     super.initState();
-    // Build the auth DI chain manually here so AuthProvider is available
-    // before the widget tree is built — required for the router redirect.
     final client = Supabase.instance.client;
     final authService = AuthService(client);
     final authRepository = AuthRepositoryImpl(authService);
@@ -61,7 +60,7 @@ class _MyAppState extends State<MyApp> {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        // Auth — created in initState, exposed to entire widget tree
+        // Auth — built in initState, exposed to entire widget tree
         ChangeNotifierProvider.value(value: _authProvider),
 
         // Theme
@@ -72,19 +71,30 @@ class _MyAppState extends State<MyApp> {
           create: (_) => Supabase.instance.client,
         ),
 
-        // Posts DI chain
+        // ── Profile DI chain ────────────────────────────────────────────────
+        ProxyProvider<SupabaseClient, ProfileService>(
+          update: (_, client, __) => ProfileService(client),
+        ),
+        ProxyProvider<ProfileService, ProfileRepository>(
+          update: (_, service, __) => ProfileRepositoryImpl(service),
+        ),
+        ChangeNotifierProxyProvider<ProfileRepository, ProfileProvider>(
+          create: (ctx) => ProfileProvider(ctx.read<ProfileRepository>()),
+          update: (_, repo, previous) => previous ?? ProfileProvider(repo),
+        ),
+
+        // ── Posts DI chain ──────────────────────────────────────────────────
         Provider(create: (_) => PostService()),
         ProxyProvider<PostService, PostRepository>(
           update: (_, service, __) => PostRepositoryImpl(service),
         ),
         ChangeNotifierProxyProvider<PostRepository, PostProvider>(
-          create: (context) => PostProvider(context.read<PostRepository>()),
+          create: (ctx) => PostProvider(ctx.read<PostRepository>()),
           update: (_, repo, previous) => previous ?? PostProvider(repo),
         ),
       ],
       child: Consumer<ThemeProvider>(
         builder: (_, themeProvider, __) => MaterialApp.router(
-          debugShowCheckedModeBanner: false,
           title: 'Production Pattern',
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,
