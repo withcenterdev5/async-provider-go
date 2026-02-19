@@ -82,11 +82,13 @@ class ProfileService {
   /// Listing first (rather than deleting a hardcoded path) ensures cleanup
   /// works even if the extension changes between uploads.
   Future<void> deleteAvatarFiles(String userId) async {
-    final files = await _client.storage.from('avatars').list(userId);
-    if (files.isEmpty) return;
-    final paths = files.map((f) => '$userId/${f.name}').toList();
-    await _client.storage.from('avatars').remove(paths);
-  }
+  final files = await _client.storage
+      .from('avatars')
+      .list(path: userId); // ← named parameter
+  if (files.isEmpty) return;
+  final paths = files.map((f) => '$userId/${f.name}').toList();
+  await _client.storage.from('avatars').remove(paths);
+}
 
   // ── Edge Function ──────────────────────────────────────────────────────────
 
