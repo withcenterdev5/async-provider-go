@@ -115,20 +115,20 @@ milestone.
 
 ### Phase 6.1 — Supabase Infrastructure *(manual, dashboard)*
 
-- [ ] Create `profiles` table with RLS policies
-- [ ] Add auto-create trigger on `auth.users` insert
-- [ ] Create `avatars` storage bucket (public) with RLS — upload, update, delete scoped to `auth.uid()`
-- [ ] Create `delete_account` Edge Function — deletes `avatars/{userId}/` folder → deletes auth user → cascade handles `profiles` row
+- [x] Create `profiles` table with RLS policies
+- [x] Add auto-create trigger on `auth.users` insert
+- [x] Create `avatars` storage bucket (public) with RLS — upload, update, delete scoped to `auth.uid()`
+- [x] Create `delete_account` Edge Function — deletes `avatars/{userId}/` folder → deletes auth user → cascade handles `profiles` row
 
 ### Phase 6.2 — Domain Layer
 
-- [ ] `UserProfile` model — `id`, `displayName`, `avatarUrl` (nullable), `avatarVersion` (int, for cache busting), `fromJson()`
-- [ ] `ProfileRepository` interface:
-  - `getProfile(String userId)` → `UserProfile`
-  - `updateDisplayName(String userId, String name)` → `void`
-  - `uploadAvatar(String userId, String ext, Uint8List bytes)` → `String` (public URL)
-  - `removeAvatar(String userId)` → `void` *(delete from storage + null DB field)*
-  - `deleteAccount(String userId)` → `void`
+- [x] `UserProfile` model — `id`, `displayName`, `avatarUrl` (nullable), `avatarVersion` (int, for cache busting), `fromJson()`
+- [x] `ProfileRepository` interface:
+  [x]`getProfile(String userId)` → `UserProfile`
+  [x] `updateDisplayName(String userId, String name)` → `void`
+  [x] `uploadAvatar(String userId, String ext, Uint8List bytes)` → `String` (public URL)
+  [x] `removeAvatar(String userId)` → `void` *(delete from storage + null DB field)*
+  [x] `deleteAccount(String userId)` → `void`
 
 ### Phase 6.3 — Data Layer
 
