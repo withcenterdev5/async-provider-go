@@ -66,5 +66,12 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<!-- Required for image_picker: accessing the photo library -->
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>We need access to your photo library so you can choose a profile picture.</string>
+
+	<!-- Required for image_picker: taking a photo with the camera -->
+	<key>NSCameraUsageDescription</key>
+	<string>We need access to your camera so you can take a profile picture.</string>
 </dict>
 </plist>
