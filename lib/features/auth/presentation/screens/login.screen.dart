@@ -140,7 +140,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 16),
                   TextButton(
                     onPressed:
-                        isLoading ? null : () => context.go(AppRoutes.signup),
+                        isLoading ? null : () => context.push(AppRoutes.signup),
                     child: const Text("Don't have an account? Sign up"),
                   ),
                 ],
