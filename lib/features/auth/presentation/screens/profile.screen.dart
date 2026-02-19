@@ -247,9 +247,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       body: switch (profileState) {
         ProfileInitial() || ProfileLoading() => const ProfileShimmer(),
         ProfileError(message: var m) => ErrorView(
-            message: m,
-            onRetry: _loadProfile,
-          ),
+          message: m,
+          onRetry: _loadProfile,
+          // ↓ add this
+          onLogout: _confirmLogout,
+        ),
         ProfileLoaded(
           profile: var profile,
           isUploadingAvatar: var isUploadingAvatar,
