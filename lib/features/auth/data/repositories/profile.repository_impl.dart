@@ -47,7 +47,7 @@ class ProfileRepositoryImpl implements ProfileRepository {
     Uint8List bytes,
   ) async {
     // ── Step 0: Compress before upload ────────────────────────────────────
-    final Uint8List compressed;
+    Uint8List compressed = bytes; // default to original
     try {
       final result = await FlutterImageCompress.compressWithList(
         bytes,
@@ -58,10 +58,9 @@ class ProfileRepositoryImpl implements ProfileRepository {
             ? CompressFormat.png
             : CompressFormat.jpeg,
       );
-      compressed = result;
+      compressed = result; // overwrite only on success
     } catch (_) {
-      // Compression is best-effort — fall back to original bytes.
-      compressed = bytes;
+      // Compression is best-effort — original bytes already assigned above.
     }
 
     // ── Step 1: Upload to storage ──────────────────────────────────────────
@@ -84,7 +83,6 @@ class ProfileRepositoryImpl implements ProfileRepository {
 
     return publicUrl;
   }
-
   /// Deletes the avatar from storage then clears the DB field.
   ///
   /// Storage deletion is attempted first. If it fails, the DB is not updated
