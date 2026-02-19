@@ -72,7 +72,7 @@ milestone.
 
 ---
 
-## 🔜 Phase 5 — Supabase Setup (Next Up)
+## ✅ Phase 5 — Supabase Setup (Next Up)
 
 > Goal: Initialise the Supabase client and wire environment config so every
 > feature that follows can talk to a real backend.
@@ -85,7 +85,7 @@ milestone.
 
 ---
 
-## 🔜 Phase 6 — Auth Feature
+## ✅ Phase 6 — Auth Feature
 
 > Goal: Full sign-up / login / logout flow backed by Supabase Auth, with
 > route protection and persistent session.
