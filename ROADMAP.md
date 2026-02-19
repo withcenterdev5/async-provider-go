@@ -106,7 +106,93 @@ milestone.
 - [x] New `StatefulShellBranch` in `app_router.dart` for Profile tab
 - [x] Uncomment Profile `NavigationDestination` in `ShellScaffold`
 - [x] `ProfileScreen` — shows logged-in user info and a logout button with `showDialog` confirmation
+---
 
+## 🔜 Phase 6 Extension — Profile Management
+
+> Goal: Full profile management — display name, avatar CRUD, and account deletion.
+> Builds directly on top of the existing auth feature.
+
+### Phase 6.1 — Supabase Infrastructure *(manual, dashboard)*
+
+- [ ] Create `profiles` table with RLS policies
+- [ ] Add auto-create trigger on `auth.users` insert
+- [ ] Create `avatars` storage bucket (public) with RLS — upload, update, delete scoped to `auth.uid()`
+- [ ] Create `delete_account` Edge Function — deletes `avatars/{userId}/` folder → deletes auth user → cascade handles `profiles` row
+
+### Phase 6.2 — Domain Layer
+
+- [ ] `UserProfile` model — `id`, `displayName`, `avatarUrl` (nullable), `avatarVersion` (int, for cache busting), `fromJson()`
+- [ ] `ProfileRepository` interface:
+  - `getProfile(String userId)` → `UserProfile`
+  - `updateDisplayName(String userId, String name)` → `void`
+  - `uploadAvatar(String userId, String ext, Uint8List bytes)` → `String` (public URL)
+  - `removeAvatar(String userId)` → `void` *(delete from storage + null DB field)*
+  - `deleteAccount(String userId)` → `void`
+
+### Phase 6.3 — Data Layer
+
+- [ ] `ProfileService` — raw Supabase calls only:
+  - `fetchProfile(String userId)`
+  - `updateDisplayName(String userId, String name)`
+  - `uploadAvatarBinary(String userId, String ext, Uint8List bytes)` → storage upload
+  - `getPublicAvatarUrl(String userId, String ext)` → public URL
+  - `deleteAvatarFile(String userId)` → storage delete
+  - `updateAvatarUrl(String userId, String? url)` → DB update (nullable — `null` clears it)
+  - `callDeleteAccount()` → Edge Function invocation
+- [ ] `ProfileRepositoryImpl`:
+  - All catch blocks use `AppException`
+  - Upload flow: upload binary → update DB → on DB failure, rollback via storage delete
+  - Remove flow: delete storage file → null out `avatar_url` in DB
+
+### Phase 6.4 — Packages & Permissions
+
+- [ ] Add `image_picker` to `pubspec.yaml`
+- [ ] Add `flutter_image_compress` to `pubspec.yaml`
+- [ ] Add `cached_network_image` to `pubspec.yaml`
+- [ ] Add `NSPhotoLibraryUsageDescription` + `NSCameraUsageDescription` to `ios/Runner/Info.plist`
+- [ ] Add `READ_EXTERNAL_STORAGE` / `READ_MEDIA_IMAGES` to `android/app/src/main/AndroidManifest.xml`
+
+### Phase 6.5 — Presentation: State & Provider
+
+- [ ] `ProfileState` sealed class:
+  ```
+  ProfileInitial
+  ProfileLoading          ← initial fetch only
+  ProfileError            ← initial fetch failure
+  ProfileLoaded(
+    profile,
+    isUploadingAvatar,    ← avatar section only
+    isSavingName,         ← name section only
+    isDeletingAccount     ← full-screen block
+  )
+  ```
+- [ ] `ProfileProvider` methods:
+  - `loadProfile(String userId)` — called on init
+  - `updateDisplayName(String userId, String name)` — validates: 2–50 chars, trimmed, not unchanged
+  - `uploadAvatar(String userId, XFile file)` — validates type + 2MB max, compresses to 512×512, cache-busts URL after success
+  - `removeAvatar(String userId)` — clears storage file + nulls DB field, resets to default icon
+  - `deleteAccount(String userId)` — calls Edge Function, then triggers logout
+
+### Phase 6.6 — Presentation: ProfileScreen
+
+- [ ] Rewrite `ProfileScreen` as `StatefulWidget`
+- [ ] **Avatar section:**
+  - `CachedNetworkImage` inside `CircleAvatar` when `avatarUrl` is set; fallback icon when null
+  - Local `XFile` preview shown immediately after pick — before any upload
+  - `CircularProgressIndicator` overlaid on avatar during `isUploadingAvatar`
+  - Tap avatar → bottom sheet with: **Choose from gallery**, **Take photo**, **Remove photo** (only shown if avatar exists)
+- [ ] **Display name section:**
+  - `TextFormField` pre-filled with current `displayName`
+  - Save button with `CircularProgressIndicator` during `isSavingName`
+  - Blocked if value is unchanged or invalid
+- [ ] **Email row** — read-only
+- [ ] **Logout button** — existing behaviour, unchanged
+- [ ] **Delete account button** — `showDialog` requiring user to type `DELETE` to confirm
+
+### Phase 6.7 — DI
+
+- [ ] Wire `SupabaseClient → ProfileService → ProfileRepositoryImpl → ProfileProvider` in `main.dart`
 
 ---
 
@@ -115,13 +201,31 @@ milestone.
 > Goal: Replace the mock `PostService` with real Supabase database calls.
 > Nothing above the data layer changes.
 
-- [ ] Create `posts` table in Supabase (id, title, body, user_id, created_at)
-- [ ] Add `Post.fromJson()` factory for Supabase row deserialization
-- [ ] Replace `PostService` mock with real `supabase.from('posts').select()` calls
-- [ ] Replace `fetchPostById()` mock with `.eq('id', id)` query
-- [ ] Pass `SupabaseClient` into `PostService` via DI in `main.dart`
-- [ ] Add Row Level Security (RLS) policies — users can only read published posts
-- [ ] Add local caching layer in `PostRepositoryImpl` (optional)
+### Phase 7.1 — Supabase Infrastructure *(manual, dashboard)*
+
+- [ ] Create `posts` table — `id` (bigint identity), `title`, `body`, `user_id` (UUID FK → `profiles`), `created_at`
+- [ ] RLS — authenticated users can read all posts; users can only insert/update their own
+
+### Phase 7.2 — Domain
+
+- [ ] Update `Post` model — change `userId` from `int` → `String` (UUID), add `authorName: String`
+- [ ] Add `Post.fromJson()` — parse nested `profiles(display_name)` from Supabase join response
+
+### Phase 7.3 — Data
+
+- [ ] Replace `PostService` mock with real `supabase.from('posts').select('*, profiles(display_name)')` calls
+- [ ] Replace `fetchPostById()` mock with `.eq('id', id).single()` query
+- [ ] Inject `SupabaseClient` into `PostService` via constructor
+- [ ] Migrate `PostRepositoryImpl` catch blocks to `AppException` (parity with auth)
+
+### Phase 7.4 — DI
+
+- [ ] Pass `SupabaseClient` into `PostService` via `ProxyProvider` in `main.dart`
+
+### Phase 7.5 — UI
+
+- [ ] Update `PostCard` — display `post.authorName` + `CachedNetworkImage` avatar instead of userId number
+- [ ] Update `PostDetailScreen` — show author name and avatar in detail view
 
 ---
 
@@ -149,3 +253,9 @@ milestone.
 | Phase 3 | Backend strategy agreed: keep mock `PostService` for UI dev, swap only the service when backend is ready — nothing above the data layer changes |
 | Phase 5 | Supabase client exposed as a `Provider<SupabaseClient>` in `main.dart` so auth and posts features both inject it cleanly without a service locator |
 | Phase 6 | `AppUser` domain model wraps Supabase `User` — keeps the SDK out of the domain and presentation layers |
+| Phase 6 | Avatar storage path convention: `avatars/{userId}/avatar.{ext}` — fixed filename enables overwrites without orphans; RLS policy scoped to `(storage.foldername(name))[1] = auth.uid()::text` |
+| Phase 6 | `ProfileLoaded` carries per-action loading flags (`isUploadingAvatar`, `isSavingName`, `isDeletingAccount`) instead of a single `ProfileLoading` — keeps unrelated UI sections interactive during async operations |
+| Phase 6 | Avatar upload uses 2-step commit: storage upload → DB update. On DB failure, storage file is deleted as rollback to prevent orphaned files |
+| Phase 6 | Cache busting via `avatarVersion` int on `UserProfile` — appended as `?v={n}` query param so `CachedNetworkImage` re-fetches after upload without changing the storage path |
+| Phase 6 | Account deletion requires server-side Edge Function — `admin.deleteUser()` needs service role key which must never be in the client |
+| Phase 6 | `⚠️ OPEN DECISION` — collect display name on SignupScreen or default to email prefix via trigger? Affects Phase 6.1 trigger and Phase 6.6 layout |
