@@ -49,6 +49,7 @@ class ProfileScreen extends StatelessWidget {
             CircleAvatar(
               radius: 36,
               backgroundColor:
+                  // ignore: deprecated_member_use
                   Theme.of(context).colorScheme.primary.withOpacity(0.1),
               child: Icon(
                 Icons.person,
