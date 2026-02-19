@@ -5,6 +5,8 @@ import 'package:async_provider_go/features/auth/data/data_sources/profile.servic
 import 'package:async_provider_go/features/auth/data/mappers/profile_error.mapper.dart';
 import 'package:async_provider_go/features/auth/domain/models/user_profile.model.dart';
 import 'package:async_provider_go/features/auth/domain/repositories/profile.repository.dart';
+import 'package:flutter_image_compress/flutter_image_compress.dart';
+
 
 /// Implements [ProfileRepository].
 ///
@@ -44,11 +46,28 @@ class ProfileRepositoryImpl implements ProfileRepository {
     String ext,
     Uint8List bytes,
   ) async {
+    // ── Step 0: Compress before upload ────────────────────────────────────
+    final Uint8List compressed;
+    try {
+      final result = await FlutterImageCompress.compressWithList(
+        bytes,
+        minWidth: 512,
+        minHeight: 512,
+        quality: 85,
+        format: ext.toLowerCase() == 'png'
+            ? CompressFormat.png
+            : CompressFormat.jpeg,
+      );
+      compressed = result;
+    } catch (_) {
+      // Compression is best-effort — fall back to original bytes.
+      compressed = bytes;
+    }
+
     // ── Step 1: Upload to storage ──────────────────────────────────────────
     try {
-      await _service.uploadAvatarBinary(userId, ext, bytes);
+      await _service.uploadAvatarBinary(userId, ext, compressed);
     } catch (e) {
-      // Upload failed — nothing to roll back.
       throw AppException(ProfileErrorMapper.map(e));
     }
 
@@ -57,13 +76,9 @@ class ProfileRepositoryImpl implements ProfileRepository {
     try {
       await _service.updateAvatarUrl(userId, publicUrl);
     } catch (e) {
-      // DB update failed — roll back the storage upload to keep state clean.
       try {
         await _service.deleteAvatarFiles(userId);
-      } catch (_) {
-        // Rollback failure is non-fatal — log and surface the original error.
-        // A background cleanup job can handle the orphan if needed.
-      }
+      } catch (_) {}
       throw AppException(ProfileErrorMapper.map(e));
     }
 
