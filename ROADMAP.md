@@ -132,26 +132,26 @@ milestone.
 
 ### Phase 6.3 — Data Layer
 
-- [ ] `ProfileService` — raw Supabase calls only:
-  - `fetchProfile(String userId)`
-  - `updateDisplayName(String userId, String name)`
-  - `uploadAvatarBinary(String userId, String ext, Uint8List bytes)` → storage upload
-  - `getPublicAvatarUrl(String userId, String ext)` → public URL
-  - `deleteAvatarFile(String userId)` → storage delete
-  - `updateAvatarUrl(String userId, String? url)` → DB update (nullable — `null` clears it)
-  - `callDeleteAccount()` → Edge Function invocation
-- [ ] `ProfileRepositoryImpl`:
-  - All catch blocks use `AppException`
-  - Upload flow: upload binary → update DB → on DB failure, rollback via storage delete
-  - Remove flow: delete storage file → null out `avatar_url` in DB
+- [x] `ProfileService` — raw Supabase calls only:
+  [x] `fetchProfile(String userId)`
+  [x] `updateDisplayName(String userId, String name)`
+  [x] `uploadAvatarBinary(String userId, String ext, Uint8List bytes)` → storage upload
+  [x] `getPublicAvatarUrl(String userId, String ext)` → public URL
+  [x] `deleteAvatarFile(String userId)` → storage delete
+  [x] `updateAvatarUrl(String userId, String? url)` → DB update (nullable — `null` clears it)
+  [x] `callDeleteAccount()` → Edge Function invocation
+- [x] `ProfileRepositoryImpl`:
+  [x] All catch blocks use `AppException`
+  [x] Upload flow: upload binary → update DB → on DB failure, rollback via storage delete
+  [x] Remove flow: delete storage file → null out `avatar_url` in DB
 
 ### Phase 6.4 — Packages & Permissions
 
-- [ ] Add `image_picker` to `pubspec.yaml`
-- [ ] Add `flutter_image_compress` to `pubspec.yaml`
-- [ ] Add `cached_network_image` to `pubspec.yaml`
-- [ ] Add `NSPhotoLibraryUsageDescription` + `NSCameraUsageDescription` to `ios/Runner/Info.plist`
-- [ ] Add `READ_EXTERNAL_STORAGE` / `READ_MEDIA_IMAGES` to `android/app/src/main/AndroidManifest.xml`
+- [x] Add `image_picker` to `pubspec.yaml`
+- [x] Add `flutter_image_compress` to `pubspec.yaml`
+- [x] Add `cached_network_image` to `pubspec.yaml`
+- [x] Add `NSPhotoLibraryUsageDescription` + `NSCameraUsageDescription` to `ios/Runner/Info.plist`
+- [x] Add `READ_EXTERNAL_STORAGE` / `READ_MEDIA_IMAGES` to `android/app/src/main/AndroidManifest.xml`
 
 ### Phase 6.5 — Presentation: State & Provider
 
