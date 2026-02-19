@@ -70,8 +70,11 @@ class _SignupScreenState extends State<SignupScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Create Account')),
-      body: SafeArea(
+      body: GestureDetector(
+        onTap: () => FocusScope.of(context).unfocus(),
+        child: SafeArea(
         child: SingleChildScrollView(
+          keyboardDismissBehavior: .onDrag,
           child: Padding(
             padding: const EdgeInsets.all(24.0),
             child: Form(
@@ -160,6 +163,7 @@ class _SignupScreenState extends State<SignupScreen> {
               ),
             ),
           ),
+        ),
         ),
       ),
     );
